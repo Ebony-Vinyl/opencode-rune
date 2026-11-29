@@ -222,17 +222,10 @@ pub fn face<S: DockHost>(s: &S, p: &Pal) -> Option<Vec<El>> {
         .selection_style(p.field_selection);
     if live {
         input = input
-            .on_edit(move |s: &mut S| {
-                let k = format!("{form_id}/{field_key}");
-                let d = s.dock_mut();
-                if !d.custom_on(&k) && d.typed.get(&k).is_some_and(|t| !t.text.is_empty()) {
-                    let focused = d.typed.get(&k).is_some_and(|t| t.focused);
-                    let e = d.typed_mut(&form_id, &field_key);
-                    *e = TextEdit::new("");
-                    e.focused = focused;
-                }
-                d.typed_mut(&form_id, &field_key)
-            })
+            // No text reset in this accessor: Rune compares the text before and after an edit
+            // through it (`with_focused_state_dyn`), so clearing non-`custom_on` text here makes
+            // `on_input_change` see no change and the typed answer never counts.
+            .on_edit(move |s: &mut S| s.dock_mut().typed_mut(&form_id, &field_key))
             .on_focus_change(|s: &mut S, focused: bool, _tx: &mut Tx| {
                 if focused {
                     s.composer_edit_mut().focused = false;
